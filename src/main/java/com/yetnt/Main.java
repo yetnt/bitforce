@@ -1,5 +1,6 @@
 package com.yetnt;
 
+import com.formdev.flatlaf.FlatDarkLaf;
 import com.yetnt.ui.Window;
 
 import javax.swing.*;
@@ -16,7 +17,7 @@ public class Main {
      * The name of this, is intentionally long.
      * My code, my rules.
      */
-    public static String HARD_CODED_PATH_TO_MY_TEST_FILE = "C:\\Users\\ACER\\Documents\\code\\bitforce\\src\\main\\resources\\gq33.wav";
+    public static String HARD_CODED_PATH_TO_MY_TEST_FILE = "C:\\Users\\ACER\\Documents\\code\\bitforce\\src\\main\\resources\\poop.j3p";
     public static Window window;
 
     public static void main(String[] args) {
@@ -28,18 +29,11 @@ public class Main {
             return;
         }
         try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
+            FlatDarkLaf.setup();
             window = new Window(Files.readAllBytes(filePath), filePath.toAbsolutePath().toString());
             window.setVisible(true);
-        } catch (IOException | IllegalAccessException e) {
+        } catch (IOException e) {
             e.printStackTrace();
-        } catch (UnsupportedLookAndFeelException | ClassNotFoundException | InstantiationException e) {
-            throw new RuntimeException(e);
         }
     }
 

@@ -1,6 +1,6 @@
 package com.yetnt.api;
 
-import com.yetnt.JLabelRichText;
+import io.github.yetnt.utils.builders.InlineHTML;
 
 import java.awt.*;
 
@@ -77,17 +77,17 @@ public class Converter {
     }
 
     /**
-     * Converts a byte array into an array of {@link JLabelRichText} objects,
+     * Converts a byte array into an array of {@link InlineHTML} objects,
      * applying various formatting and display options.
      *
      * @param bytes The byte array to convert.
      * @param start The starting cursor for selection highlighting.
      * @param end The ending cursor for selection highlighting.
-     * @return An array of {@link JLabelRichText} objects representing the formatted bytes.
+     * @return An array of {@link InlineHTML} objects representing the formatted bytes.
      */
-    public JLabelRichText[] conv(byte[] bytes, Cursor start, Cursor end) {
+    public InlineHTML[] conv(byte[] bytes, Cursor start, Cursor end) {
         byte[] sliced = bytesSlice(bytes);
-        JLabelRichText []txts = new JLabelRichText[sliced.length];
+        InlineHTML []txts = new InlineHTML[sliced.length];
         int maxCharLength = 50;
         int charsInLn = 0;
         for (int i = 0; i < sliced.length; i++) {
@@ -97,17 +97,17 @@ public class Converter {
             StringBuilder bView = new StringBuilder();
             if (showByteIndexes) {
                 bView.append(
-                        new JLabelRichText((minByteIndex + i) + ".")
+                        new InlineHTML((minByteIndex + i) + ".")
                                 .font(Color.GRAY, "3")
                 );
                 charLength += 2;
             }
-            JLabelRichText inner =
-                    new JLabelRichText(applyGrouping(view.call(b)));
+            InlineHTML inner =
+                    new InlineHTML(applyGrouping(view.call(b)));
             if (showSelection && byteSelected(bytes, i + minByteIndex, start, end))
-                inner.font(Color.RED, "6", new Color(201, 232, 177)).italic();
+                inner.font(Color.BLACK, "6", new Color(201, 232, 177));
             else
-                inner.font(Color.BLACK, "6");
+                inner.font(Color.WHITE, "6");
             bView.append(inner.bold());
 
             charLength += inner.getRawContent().length();
@@ -120,7 +120,7 @@ public class Converter {
                 bView.append(" ");
             }
 
-            txts[i] = new JLabelRichText(bView.toString());
+            txts[i] = new InlineHTML(bView.toString());
         }
         return txts;
     }
@@ -147,7 +147,7 @@ public class Converter {
      */
     public String applyGrouping(char[] chars) {
         return switch (charGroups) {
-            case SINGULAR, DOUBLE, QUAD -> applyGroupingInternal(chars, charGroups.getN());
+            case SINGULAR, DOUBLE, QUAD, OCT -> applyGroupingInternal(chars, charGroups.getN());
         };
     }
 

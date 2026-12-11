@@ -59,7 +59,7 @@ public class InterpretedLabel extends javax.swing.JFrame {
         jTextArea1.setRows(5);
         jScrollPane2.setViewportView(jTextArea1);
 
-        interpMethodsJMenu.setText("Interpretation Methods");
+        interpMethodsJMenu.setText("BasicInterpretation Methods");
         jMenuBar1.add(interpMethodsJMenu);
 
         textJMenu.setText("Text");

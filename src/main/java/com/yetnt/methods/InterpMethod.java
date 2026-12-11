@@ -6,6 +6,7 @@ import javax.swing.*;
 import java.awt.event.KeyEvent;
 import javax.swing.KeyStroke;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * The base class for interpreting byte arrays.
@@ -53,7 +54,7 @@ public class InterpMethod {
         return menuItem;
     }
 
-    public String interpret(byte[] bytes, Endianess endianess) {
+    public BasicInterpretation interpret(byte[] bytes, Endianess endianess) {
         return interpreter.consume(bytes, endianess);
     }
 
@@ -63,6 +64,10 @@ public class InterpMethod {
         methods.add(new asview(KeyEvent.VK_V, 0));
         // SHIFT + U for UTF-8
         methods.add(new utf8(KeyEvent.VK_U, 0));
+        // SHIFT + CTRL + U for [uint16] UTF-8
+        methods.add(new utf8WithUInt16Prefix(KeyEvent.VK_U, KeyEvent.CTRL_DOWN_MASK));
+        // SHIFT + ALT + U for [uint32] UTF-8
+        methods.add(new utf8WithUInt32Prefix(KeyEvent.VK_U, KeyEvent.ALT_DOWN_MASK));
         // SHIFT + I for int16
         methods.add(new int16(KeyEvent.VK_I, 0));
         // SHIFT + CTRL + I for uint16
@@ -106,7 +111,7 @@ public class InterpMethod {
                     sb.append(" ");
                 }
 
-                return sb.toString().trim();
+                return new BasicInterpretation(sb.toString().trim());
             });
         }
     }
@@ -122,8 +127,7 @@ public class InterpMethod {
                 for (int i = 0; i < stuff.length; i += 2) {
 
                     if (i + 1 >= stuff.length) {
-                        sb.append("? ");
-                        break;
+                        return new BasicInterpretation(null);
                     }
 
                     int b1 = stuff[i] & 0xFF;
@@ -137,7 +141,7 @@ public class InterpMethod {
                     sb.append((short) value).append(" ");
                 }
 
-                return sb.toString().trim();
+                return new BasicInterpretation(sb.toString().trim());
             });
         }
     }
@@ -154,8 +158,7 @@ public class InterpMethod {
 
                     // STRICT: must be exactly 2 bytes
                     if (i + 1 >= stuff.length) {
-                        sb.append("? ");
-                        continue;
+                        return new BasicInterpretation(null);
                     }
 
                     int b1 = stuff[i] & 0xFF;
@@ -169,7 +172,7 @@ public class InterpMethod {
                     sb.append(value).append(" ");
                 }
 
-                return sb.toString().trim();
+                return new BasicInterpretation(sb.toString().trim());
             });
         }
     }
@@ -182,13 +185,12 @@ public class InterpMethod {
                         StringBuilder sb = new StringBuilder();
                         for (int i = 0; i < stuff.length; i += 4) {
                             if (i + 3 >= stuff.length) {
-                                sb.append("? ");
-                                break;
+                                return new BasicInterpretation(null);
                             }
                             int intValue = getBits(stuff, endianess, i);
                             sb.append(intValue).append(" ");
                         }
-                        return sb.toString().trim();
+                        return new BasicInterpretation(sb.toString().trim());
                     }
             );
         }
@@ -212,12 +214,68 @@ public class InterpMethod {
 
     public static class utf8 extends InterpMethod {
         public utf8(int keycode, int mod) {
-            super("UTF-8", keycode, mod);
+            super("UTF8", keycode, mod);
+            this.setInterpreter(
+                    (stuff, _) ->
+                            new BasicInterpretation(
+                                    new String(stuff, java.nio.charset.StandardCharsets.UTF_8)
+                            )
+            );
+        }
+
+    }
+
+    public static class utf8WithUInt16Prefix extends InterpMethod {
+        public utf8WithUInt16Prefix(int keycode, int mod) {
+            super("UTF8WithUInt16Prefix", keycode, mod);
             this.setInterpreter(
                     (stuff, endianess) -> {
-                        // UTF-8 doesn't care about endianess for individual bytes, but for multibyte characters
-                        // the byte order is fixed. We'll just decode the bytes as a UTF-8 string.
-                        return new String(stuff, java.nio.charset.StandardCharsets.UTF_8);
+                        if (stuff.length <= 2) return new BasicInterpretation(null);
+                        byte[] lengthPrefix = Arrays.copyOf(stuff, 2);
+                        int size =
+                                endianess == Endianess.BIG ?
+                                        ((lengthPrefix[0] & 0xFF) << 8) | (lengthPrefix[1] & 0xFF)
+                                        :
+                                        (lengthPrefix[0] & 0xFF) | ((lengthPrefix[1] & 0xFF) << 8);
+
+                        try {
+                            return new BasicInterpretation(
+                                    new String(stuff, 2, size, java.nio.charset.StandardCharsets.UTF_8)
+                            );
+                        } catch (IndexOutOfBoundsException e) {
+                            return new BasicInterpretation(null);
+                        }
+                    }
+            );
+        }
+
+    }
+
+
+    public static class utf8WithUInt32Prefix extends InterpMethod {
+        public utf8WithUInt32Prefix(int keycode, int mod) {
+            super("UTF8WithUInt32Prefix", keycode, mod);
+            this.setInterpreter(
+                    (stuff, endianess) -> {
+                        if (stuff.length <= 4) return new BasicInterpretation(null);
+                        byte[] lengthPrefix = Arrays.copyOf(stuff, 4);
+                        int size = endianess == Endianess.BIG
+                                ? ((stuff[0] & 0xFF) << 24)
+                                | ((stuff[1] & 0xFF) << 16)
+                                | ((stuff[2] & 0xFF) << 8)
+                                | (stuff[3] & 0xFF)
+                                : ((stuff[3] & 0xFF) << 24)
+                                | ((stuff[2] & 0xFF) << 16)
+                                | ((stuff[1] & 0xFF) << 8)
+                                | (stuff[0] & 0xFF);
+                        try {
+                            return
+                                    new BasicInterpretation(
+                                            new String(stuff, 4, size, java.nio.charset.StandardCharsets.UTF_8)
+                                    );
+                        } catch (IndexOutOfBoundsException e) {
+                            return new BasicInterpretation(null);
+                        }
                     }
             );
         }
@@ -232,13 +290,12 @@ public class InterpMethod {
                         StringBuilder sb = new StringBuilder();
                         for (int i = 0; i < stuff.length; i += 4) {
                             if (i + 3 >= stuff.length) {
-                                sb.append("? ");
-                                break;
+                                return new BasicInterpretation(null);
                             }
                             int intValue = uint32.getBits(stuff, endianess, i);
                             sb.append(Float.intBitsToFloat(intValue)).append(" ");
                         }
-                        return sb.toString().trim();
+                        return new BasicInterpretation(sb.toString().trim());
                     }
             );
         }
@@ -252,8 +309,7 @@ public class InterpMethod {
                         StringBuilder sb = new StringBuilder();
                         for (int i = 0; i < stuff.length; i += 8) {
                             if (i + 7 >= stuff.length) {
-                                sb.append("? ");
-                                break;
+                                return new BasicInterpretation(null);
                             }
                             long longBits;
                             if (endianess == Endianess.BIG) {
@@ -277,7 +333,7 @@ public class InterpMethod {
                             }
                             sb.append(Double.longBitsToDouble(longBits)).append(" ");
                         }
-                        return sb.toString().trim();
+                        return new BasicInterpretation(sb.toString().trim());
                     }
             );
         }

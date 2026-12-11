@@ -12,5 +12,6 @@ public interface VAConsumer {
      * @param endianess The endianness to use for processing the byte array.
      * @return A String representation of the consumed data.
      */
-    String consume(byte[] stuff, Endianess endianess);
+    BasicInterpretation consume(byte[] stuff, Endianess endianess);
+
 }

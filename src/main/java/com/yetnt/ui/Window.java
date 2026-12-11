@@ -4,7 +4,8 @@
  */
 package com.yetnt.ui;
 
-import com.yetnt.JLabelRichText;
+import com.yetnt.methods.BasicInterpretation;
+import io.github.yetnt.utils.builders.InlineHTML;
 import com.yetnt.ut.FilesUtility;
 import com.yetnt.ut.MathUtil;
 import com.yetnt.api.CharGroups;
@@ -13,8 +14,10 @@ import com.yetnt.api.View;
 import com.yetnt.api.Converter;
 import com.yetnt.methods.Endianess;
 import com.yetnt.methods.InterpMethod;
+import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
+import java.awt.*;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -53,9 +56,10 @@ public class Window extends javax.swing.JFrame {
         selectedCursor = end;
         init2();
         print();
+        pack();
     }
 
-    public Window(byte[] bytes, String title) {
+    public Window(@NotNull byte[] bytes, String title) {
         this.setTitle(title);
         initComponents();
         this.bytes = bytes;
@@ -64,9 +68,10 @@ public class Window extends javax.swing.JFrame {
         selectedCursor = end;
         init2();
         print();
+        pack();
     }
 
-    public void load(File file) {
+    public void load(@NotNull File file) {
         try {
             this.setTitle(file.getAbsolutePath());
             start.setByteIndex(0);
@@ -84,23 +89,28 @@ public class Window extends javax.swing.JFrame {
         return converter;
     }
 
-    private void interpMethod() {
-        String str =
-                interpMethod.interpret(
-                        selectedBytes(), endianess);
-        interpretedLabel.setText(str);
-        interpLabelFrame.setString(str);
+    private void interpMethod(@NotNull InterpMethod usingMethod) {
+        BasicInterpretation str = usingMethod.interpret(selectedBytes(), endianess);
+        if (str.isValid()) {
+            interpretedLabel.setText(str.interpretation());
+            interpLabelFrame.setString(str.interpretation());
+        } else {
+            interpretedLabel.setText(InlineHTML.htmlOf(
+                    new InlineHTML("INVALID").font(Color.RED)
+            ));
+            interpLabelFrame.setString("INVALID");
+        }
     }
 
     private void init2() {
         curs1IndexSpinner.addChangeListener(e -> {
             start.setByteIndex((Integer) curs1IndexSpinner.getValue());
             print();
-            interpMethod();
+            interpMethod(interpMethod);
         });
         curs2IndexSpinner.addChangeListener(e -> {
             end.setByteIndex((Integer) curs2IndexSpinner.getValue());print();
-            interpMethod();
+            interpMethod(interpMethod);
         });
         maxByteIndexSpinner.setModel(new SpinnerNumberModel(
                 converter.getMaxByteIndex(),
@@ -136,10 +146,8 @@ public class Window extends javax.swing.JFrame {
             interpMethodBtnGroup.add(method.getRadioButton());
             methodJMenu.add(method.getMenuItem());
             ActionListener a = e -> {
-                String str = method.interpret(selectedBytes(), endianess);
-                interpretedLabel.setText(str);
-                interpLabelFrame.setString(str);
                 interpMethod = method;
+                interpMethod(interpMethod);
                 method.getRadioButton().setSelected(true);
                 iNote();
             };
@@ -168,8 +176,8 @@ public class Window extends javax.swing.JFrame {
         );
     }
 
-    private void setText(JLabelRichText ...rchTxts) {
-        viewerLabel.setText(JLabelRichText.htmlOf(rchTxts));
+    private void setText(InlineHTML ...rchTxts) {
+        viewerLabel.setText(InlineHTML.htmlOf(rchTxts));
         viewerScrollpane.repaint();
         viewerScrollpane.revalidate();
     }
@@ -230,9 +238,9 @@ public class Window extends javax.swing.JFrame {
     }
     private void setValue2n() {
         String option = JOptionPane.showInputDialog(this,
-                JLabelRichText.paragraphWrap(
-                        new JLabelRichText("Enter a valid power of 2 (1, 2, 4, 8, 16...) or \"2^n\" like (2^3)"),
-                        new JLabelRichText(JLabelRichText.LINE_BREAK + "[Or leave blank to use the old value of " + value2n + "]")
+                InlineHTML.paragraphWrap(
+                        new InlineHTML("Enter a valid power of 2 (1, 2, 4, 8, 16...) or \"2^n\" like (2^3)"),
+                        new InlineHTML(InlineHTML.LINE_BREAK + "[Or leave blank to use the old value of " + value2n + "]")
                 ).wrapHTML(),
                 JOptionPane.INFORMATION_MESSAGE
         );
@@ -351,6 +359,7 @@ public class Window extends javax.swing.JFrame {
         singularRadio = new javax.swing.JRadioButton();
         group2Radio = new javax.swing.JRadioButton();
         group4Radio = new javax.swing.JRadioButton();
+        group8Radio = new javax.swing.JRadioButton();
         characterGroupingLabel = new javax.swing.JLabel();
         jMenuBar1 = new javax.swing.JMenuBar();
         fileJMenu = new javax.swing.JMenu();
@@ -753,6 +762,15 @@ public class Window extends javax.swing.JFrame {
             }
         });
 
+        groupingBtnGrp.add(group8Radio);
+        group8Radio.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        group8Radio.setText("Grouped 8");
+        group8Radio.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                group8RadioActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout groupingJPanelLayout = new javax.swing.GroupLayout(groupingJPanel);
         groupingJPanel.setLayout(groupingJPanelLayout);
         groupingJPanelLayout.setHorizontalGroup(
@@ -762,7 +780,8 @@ public class Window extends javax.swing.JFrame {
                 .addGroup(groupingJPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(singularRadio, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(group2Radio, javax.swing.GroupLayout.DEFAULT_SIZE, 120, Short.MAX_VALUE)
-                    .addComponent(group4Radio, javax.swing.GroupLayout.DEFAULT_SIZE, 120, Short.MAX_VALUE))
+                    .addComponent(group4Radio, javax.swing.GroupLayout.DEFAULT_SIZE, 120, Short.MAX_VALUE)
+                    .addComponent(group8Radio, javax.swing.GroupLayout.DEFAULT_SIZE, 120, Short.MAX_VALUE))
                 .addContainerGap())
         );
         groupingJPanelLayout.setVerticalGroup(
@@ -774,7 +793,9 @@ public class Window extends javax.swing.JFrame {
                 .addComponent(group2Radio)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(group4Radio)
-                .addContainerGap(386, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(group8Radio)
+                .addContainerGap(359, Short.MAX_VALUE))
         );
 
         groupingScrollPane.setViewportView(groupingJPanel);
@@ -1061,7 +1082,7 @@ public class Window extends javax.swing.JFrame {
 
         jMenuBar1.add(viewJMenu);
 
-        interpJMenu.setText("Interpretation");
+        interpJMenu.setText("BasicInterpretation");
 
         methodJMenu.setText("Methods");
         interpJMenu.add(methodJMenu);
@@ -1112,12 +1133,12 @@ public class Window extends javax.swing.JFrame {
 
     private void bigEdianRadioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_bigEdianRadioActionPerformed
         endianess = Endianess.BIG;
-        interpMethod();
+        interpMethod(interpMethod);
     }//GEN-LAST:event_bigEdianRadioActionPerformed
 
     private void littleEndianRadioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_littleEndianRadioActionPerformed
         endianess = Endianess.LITTLE;
-        interpMethod();
+        interpMethod(interpMethod);
     }//GEN-LAST:event_littleEndianRadioActionPerformed
 
     private void searchBarJTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchBarJTextFieldActionPerformed
@@ -1366,6 +1387,10 @@ public class Window extends javax.swing.JFrame {
         _changeview(View.BLOCKS);
     }//GEN-LAST:event_blockViewRadioActionPerformed
 
+    private void group8RadioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_group8RadioActionPerformed
+        _changegrouping(CharGroups.OCT);
+    }//GEN-LAST:event_group8RadioActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -1426,6 +1451,7 @@ public class Window extends javax.swing.JFrame {
     private javax.swing.JMenuItem first100BytesMenuItem;
     private javax.swing.JRadioButton group2Radio;
     private javax.swing.JRadioButton group4Radio;
+    private javax.swing.JRadioButton group8Radio;
     private javax.swing.JMenuItem grouped2menuItem;
     private javax.swing.JMenuItem grouped4menuitem;
     private javax.swing.ButtonGroup groupingBtnGrp;

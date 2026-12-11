@@ -30,7 +30,9 @@ public enum CharGroups {
      * 1011 1001
      * }</pre>
      */
-    QUAD(4);
+    QUAD(4),
+    
+    OCT(8);
 
     private int n;
 

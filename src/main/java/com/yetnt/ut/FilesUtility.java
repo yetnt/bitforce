@@ -6,8 +6,9 @@ import java.util.function.Consumer;
 
 /**
  * Stolen from my other project <a href="https://github.com/yetnt/j3engine">J3Engine</a>
- * like {@link com.yetnt.JLabelRichText} however, this is only for the file and folder chooser. the other methods like
- * file binary writing using {@link DataInputStream} or {@link DataOutputStream} were removed.
+ * <p>
+ *     Although now it delegates to the generic version from ytils.
+ * </p>
  * @author Lehlogonolo Poole
  */
 public class FilesUtility {
@@ -18,11 +19,7 @@ public class FilesUtility {
      * @return The absolute path of the selected file, or null if no file is selected.
      */
     public static File fileChooser(Consumer<JFileChooser> chooserConfigure, JFrame frameParent) {
-        JFileChooser chooser = new JFileChooser();
-        chooserConfigure.accept(chooser);
-
-        int result = chooser.showOpenDialog(frameParent);
-        return result == JFileChooser.APPROVE_OPTION ? chooser.getSelectedFile(): null;
+        return io.github.yetnt.utils.io.FilesUtility.fileChooser(chooserConfigure, frameParent);
     }
 
     public static File genericFileChooser(JFrame frameParent) {
@@ -34,10 +31,6 @@ public class FilesUtility {
      * @return The absolute path of the selected folder, or null if no folder is selected.
      */
     public static File folderChooser(JFrame frameParent) {
-        return fileChooser(chooser -> {
-            chooser.setDialogTitle("Select Folder Big Dawgg");
-            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            chooser.setAcceptAllFileFilterUsed(false);
-        }, frameParent);
+        return io.github.yetnt.utils.io.FilesUtility.folderChooser(frameParent);
     }
 }
