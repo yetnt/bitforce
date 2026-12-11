@@ -103,7 +103,7 @@ public class InterpMethod {
                 for (byte b : stuff) {
                     sb.append(
                             Main.window.getConverter().applyGrouping(
-                                    Main.window.getConverter().view.call(
+                                    Main.window.getConverter().getView().call(
                                             b
                                     )
                             )

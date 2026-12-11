@@ -15,6 +15,7 @@ import com.yetnt.api.Converter;
 import com.yetnt.methods.Endianess;
 import com.yetnt.methods.InterpMethod;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 import java.awt.*;
@@ -59,15 +60,20 @@ public class Window extends javax.swing.JFrame {
         pack();
     }
 
-    public Window(@NotNull byte[] bytes, String title) {
+    public Window(@Nullable byte[] bytes, String title) {
         this.setTitle(title);
         initComponents();
-        this.bytes = bytes;
-        start = new Cursor(bytes.length, curs1IndexSpinner);
-        end = new Cursor(bytes.length, curs2IndexSpinner);
+        start = new Cursor(0, curs1IndexSpinner);
+        end = new Cursor(0, curs2IndexSpinner);
         selectedCursor = end;
-        init2();
-        print();
+        if (bytes != null) {
+            this.bytes = bytes;
+            start = new Cursor(bytes.length, curs1IndexSpinner);
+            end = new Cursor(bytes.length, curs2IndexSpinner);
+            selectedCursor = end;
+            init2();
+            print();
+        }
         pack();
     }
 
@@ -79,6 +85,7 @@ public class Window extends javax.swing.JFrame {
             bytes = Files.readAllBytes(file.toPath());
             start.setMaxValue(bytes.length);
             end.setMaxValue(bytes.length);
+            init2();
             print();
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -169,6 +176,7 @@ public class Window extends javax.swing.JFrame {
     }
 
     public void print() {
+        if (this.bytes == null) return;
         setText(
                 converter.conv(
                         bytes, start, end
@@ -210,12 +218,12 @@ public class Window extends javax.swing.JFrame {
 
     private void _changeview(View view) {
         note("Changed view to " + view.name());
-        converter.view = view;
+        converter.setView(view);
         print();
     }
     private void _changegrouping(CharGroups g) {
         note("Changed charGroups to " + g.name());
-        converter.charGroups = g;
+        converter.setCharGroups(g);
         print();
     }
     private void _incrementSelectedCursor() {
@@ -1082,7 +1090,7 @@ public class Window extends javax.swing.JFrame {
 
         jMenuBar1.add(viewJMenu);
 
-        interpJMenu.setText("BasicInterpretation");
+        interpJMenu.setText("Interpetation Method");
 
         methodJMenu.setText("Methods");
         interpJMenu.add(methodJMenu);
@@ -1168,12 +1176,12 @@ public class Window extends javax.swing.JFrame {
     }//GEN-LAST:event_group4RadioActionPerformed
 
     private void byteIndexCheckBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_byteIndexCheckBoxActionPerformed
-        converter.showByteIndexes = byteIndexCheckBox.isSelected();
+        converter.setShowByteIndexes(byteIndexCheckBox.isSelected());
         print();
     }//GEN-LAST:event_byteIndexCheckBoxActionPerformed
 
     private void selectionCheckBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_selectionCheckBoxActionPerformed
-        converter.showSelection = selectionCheckBox.isSelected();
+        converter.setShowSelection(selectionCheckBox.isSelected());
         print();
     }//GEN-LAST:event_selectionCheckBoxActionPerformed
 

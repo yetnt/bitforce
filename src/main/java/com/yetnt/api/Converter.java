@@ -1,6 +1,7 @@
 package com.yetnt.api;
 
 import io.github.yetnt.utils.builders.InlineHTML;
+import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 
@@ -9,12 +10,12 @@ import java.awt.*;
  * typically for a rich text label, with various customisation options.
  * @author Lehlogonolo Poole
  */
-public class Converter {
+public final class Converter {
 
-    public CharGroups charGroups = CharGroups.SINGULAR;
-    public View view = View.BIN;
-    public boolean showSelection = true;
-    public boolean showByteIndexes = true;
+    private CharGroups charGroups = CharGroups.SINGULAR;
+    private View view = View.BIN;
+    private boolean showSelection = true;
+    private boolean showByteIndexes = true;
 
     private int maxByteIndex = 1;
     private int minByteIndex = 0;
@@ -69,7 +70,7 @@ public class Converter {
      * @param bytes The input byte array.
      * @return A new byte array representing the slice.
      */
-    public byte[] bytesSlice(byte[] bytes) {
+    public byte[] bytesSlice(@NotNull byte[] bytes) {
         if (bytes.length <= maxByteIndex) return bytes;
         byte[] subArray = new byte[maxByteIndex - minByteIndex];
         System.arraycopy(bytes, minByteIndex, subArray, 0, subArray.length);
@@ -95,7 +96,7 @@ public class Converter {
             int charLength = 0;
 
             StringBuilder bView = new StringBuilder();
-            if (showByteIndexes) {
+            if (isShowByteIndexes()) {
                 bView.append(
                         new InlineHTML((minByteIndex + i) + ".")
                                 .font(Color.GRAY, "3")
@@ -103,8 +104,8 @@ public class Converter {
                 charLength += 2;
             }
             InlineHTML inner =
-                    new InlineHTML(applyGrouping(view.call(b)));
-            if (showSelection && byteSelected(bytes, i + minByteIndex, start, end))
+                    new InlineHTML(applyGrouping(getView().call(b)));
+            if (isShowSelection() && byteSelected(bytes, i + minByteIndex, start, end))
                 inner.font(Color.BLACK, "6", new Color(201, 232, 177));
             else
                 inner.font(Color.WHITE, "6");
@@ -146,8 +147,8 @@ public class Converter {
      * @return A string with the characters grouped.
      */
     public String applyGrouping(char[] chars) {
-        return switch (charGroups) {
-            case SINGULAR, DOUBLE, QUAD, OCT -> applyGroupingInternal(chars, charGroups.getN());
+        return switch (getCharGroups()) {
+            case SINGULAR, DOUBLE, QUAD, OCT -> applyGroupingInternal(chars, getCharGroups().getN());
         };
     }
 
@@ -168,5 +169,37 @@ public class Converter {
                 output.append(" ");
         }
         return output.toString();
+    }
+
+    public CharGroups getCharGroups() {
+        return charGroups;
+    }
+
+    public void setCharGroups(CharGroups charGroups) {
+        this.charGroups = charGroups;
+    }
+
+    public View getView() {
+        return view;
+    }
+
+    public void setView(View view) {
+        this.view = view;
+    }
+
+    public boolean isShowSelection() {
+        return showSelection;
+    }
+
+    public void setShowSelection(boolean showSelection) {
+        this.showSelection = showSelection;
+    }
+
+    public boolean isShowByteIndexes() {
+        return showByteIndexes;
+    }
+
+    public void setShowByteIndexes(boolean showByteIndexes) {
+        this.showByteIndexes = showByteIndexes;
     }
 }
